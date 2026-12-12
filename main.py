@@ -59,13 +59,15 @@ def dc_mean(bits):
         accumulated_value += bit[0]
     return accumulated_value/len(bits)
 
-def normalize_average_power(T, R, bits):
+def normalize_average_power(R, bits):
     accumulated_value = 0
     for bit in bits:
         accumulated_value += (bit[0] ** 2)/R
-    return accumulated_value/T
+    return accumulated_value / (len(bits) / 16)
 
-
+diffmanch_signal = make_diffmanch(bits_list)
+print(dc_mean(diffmanch_signal))
+print(normalize_average_power(1,diffmanch_signal))
    
 def plot_waveform(signal, title):
     import matplotlib.pyplot as plt

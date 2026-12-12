@@ -35,6 +35,11 @@ def make_diffmanch(bits):
             bit_index += 1
     return diffmanch_signal
 
+def dc_mean(bits):
+    accumulated_value = 0
+    for bit in bits:
+        accumulated_value += bit[0]
+    return accumulated_value/len(bits)
+
 diffmanch_signal = make_diffmanch(bits_list)
-print(diffmanch_signal)
 

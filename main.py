@@ -14,6 +14,24 @@ def make_nrzl(bits):
             bit_index += 1
     return nrzl_signal
 
+def make_mlt3(bits):
+    mlt3_signal = []
+    time = 0
+    bit_index = 0
+    level_index = 0
+    levels = [0, 1, 0, -1]
+    level = levels[level_index]
+    while(bit_index < len(bits)):
+        if(time % 1 == 0):
+            if bits[bit_index] == 1:
+                level_index = (level_index + 1) % len(levels)
+                level = levels[level_index]
+        mlt3_signal.append([time,level])
+        time+=1/16
+        if(time % 1 == 0):
+            bit_index += 1
+    return mlt3_signal
+
 def make_diffmanch(bits):
     diffmanch_signal = []
     time = 0
@@ -47,5 +65,64 @@ def normalize_average_power(T, R, bits):
         accumulated_value += (bit[0] ** 2)/R
     return accumulated_value/T
 
-diffmanch_signal = make_diffmanch(bits_list)
-print(diffmatch_signal)
+
+   
+def plot_waveform(signal, title):
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import MultipleLocator
+    times = [point[0] for point in signal]
+    values = [point[1] for point in signal]
+    fig, ax = plt.subplots()
+    ax.xaxis.set_major_locator(MultipleLocator(1))
+    ax.grid(axis='y', linestyle=':', color='gray', alpha=0.7)
+    ax.step(times, values, where='post')
+    ax.set_title(title)
+    ax.set_xlabel('Time')
+    ax.set_ylabel('Signal Level')
+    ax.set_xlim(0, len(bits_list))
+    ax2 = ax.twiny()
+    ax2.set_xlim(ax.get_xlim())
+    ax2.set_xticks([i + 0.5 for i in range(len(bits_list))])
+    ax2.set_xticklabels(bits_list)
+    ax2.set_xlabel("Bit Sequence")
+    ax.grid(axis='x')
+    plt.show()
+
+def decode_nrzl(signal):
+    bits = []
+    avg_level = 0
+    for chunk in range(len(signal)//16):
+        avg_level = 0
+        for i in range(16):
+            avg_level += signal[chunk * 16 + i][1]
+        avg_level /= 16
+        if(avg_level > 0):
+            bits.append(1)
+        else:
+            bits.append(0)
+    return bits
+
+
+def decode_mlt3(signal):
+    bits = []
+    prev_level = 0
+    for chunk in range(len(signal)//16):
+            avg_level = 0
+            for i in range(16):
+                avg_level += signal[chunk * 16 + i][1]
+            avg_level /= 16
+            if(avg_level != prev_level):
+                bits.append(1)
+            else:
+                bits.append(0)
+            prev_level = avg_level
+    return bits
+    
+
+make_nrzl_signal = make_nrzl(bits_list)
+decoded_nrzl_bits = decode_nrzl(make_nrzl_signal)
+print(decoded_nrzl_bits)
+
+make_mlt3_signal = make_mlt3(bits_list)
+decoded_mlt3_bits = decode_mlt3(make_mlt3_signal)
+print(decoded_mlt3_bits)

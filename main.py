@@ -41,5 +41,11 @@ def dc_mean(bits):
         accumulated_value += bit[0]
     return accumulated_value/len(bits)
 
-diffmanch_signal = make_diffmanch(bits_list)
+def normalize_average_power(T, R, bits):
+    accumulated_value = 0
+    for bit in bits:
+        accumulated_value += (bit[0] ** 2)/R
+    return accumulated_value/T
 
+diffmanch_signal = make_diffmanch(bits_list)
+print(diffmatch_signal)

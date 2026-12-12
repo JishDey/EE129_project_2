@@ -89,38 +89,53 @@ def plot_waveform(signal, title):
     plt.show()
 
 def decode_nrzl(signal):
+    # error flags: not 1 or -1 throughout bit
     bits = []
     avg_level = 0
+    nrzl_error_flag_non_constant_level = False
     for chunk in range(len(signal)//16):
         avg_level = 0
         for i in range(16):
             avg_level += signal[chunk * 16 + i][1]
         avg_level /= 16
+        if(avg_level != 1 and avg_level != -1):
+            nrzl_error_flag_non_constant_level = True
         if(avg_level > 0):
             bits.append(1)
         else:
             bits.append(0)
-    return bits
+    return bits, nrzl_error_flag_non_constant_level
 
 
 def decode_mlt3(signal):
     bits = []
     prev_level = 0
+    levels=[0, 1, 0, -1]
+    level_index = 0
+    mlt3_error_flag_multiple_level_transitions = False
+    mlt3_error_flag_non_constant_level = False
     for chunk in range(len(signal)//16):
             avg_level = 0
             for i in range(16):
                 avg_level += signal[chunk * 16 + i][1]
             avg_level /= 16
+            for i in range(16):
+                if signal[chunk * 16 + i][1] != avg_level:
+                    mlt3_error_flag_non_constant_level = True
             if(avg_level != prev_level):
+                if(avg_level != levels[(level_index + 1) % len(levels)]):
+                    mlt3_error_flag_multiple_level_transitions = True
                 bits.append(1)
+                level_index = (level_index + 1) % len(levels)
             else:
                 bits.append(0)
             prev_level = avg_level
-    return bits
-    
+    return bits, [mlt3_error_flag_multiple_level_transitions, mlt3_error_flag_non_constant_level]
+
 def decode_diffmanch(signal):
     bits = []
     prev_avg = 1
+    diffmanch_error_flag_halfs_same_polarities = False
     for chunk in range(len(signal)//16):
         avg_first = 0
         avg_second = 0
@@ -129,29 +144,38 @@ def decode_diffmanch(signal):
             avg_second += signal[chunk * 16 + i + 8][1]
         avg_first /= 8
         avg_second /= 8
+        if avg_first * avg_second >= 0:
+            diffmanch_error_flag_halfs_same_polarities = True
         if avg_first * prev_avg > 0:
             bits.append(1)
         else:
             bits.append(0)
         prev_avg = avg_second
-    return bits
+    return bits, diffmanch_error_flag_halfs_same_polarities
 
 def calculate_error_rate(original_bits, decoded_bits):
     errors = sum(1 for o, d in zip(original_bits, decoded_bits) if o != d)
     return errors / len(original_bits)
 
+#diffmanch_signal = make_diffmanch(bits_list)
+#print(diffmanch_signal)
+
 
 make_nrzl_signal = make_nrzl(bits_list)
-decoded_nrzl_bits = decode_nrzl(make_nrzl_signal)
+decoded_nrzl_bits, nrzl_error_flag = decode_nrzl(make_nrzl_signal)
 print(decoded_nrzl_bits)
-
+print(f"NRZ-L error flag: {nrzl_error_flag}")
+print("")
 make_mlt3_signal = make_mlt3(bits_list)
-decoded_mlt3_bits = decode_mlt3(make_mlt3_signal)
+decoded_mlt3_bits, mlt3_error_flags = decode_mlt3(make_mlt3_signal)
 print(decoded_mlt3_bits)
-
+print(f"MLT-3 error flags: {mlt3_error_flags[0]}, {mlt3_error_flags[1]}")
+print("")
 make_diffmanch_signal = make_diffmanch(bits_list)
-decoded_diffmanch_bits = decode_diffmanch(make_diffmanch_signal)
+decoded_diffmanch_bits, diffmanch_error_flag = decode_diffmanch(make_diffmanch_signal)
 print(decoded_diffmanch_bits)
+print(f"Differential Manchester error flag: {diffmanch_error_flag}")
+print("")
 calculate_error_rate_nrzl = calculate_error_rate(bits_list, decoded_nrzl_bits)
 calculate_error_rate_mlt3 = calculate_error_rate(bits_list, decoded_mlt3_bits)  
 calculate_error_rate_diffmanch = calculate_error_rate(bits_list, decoded_diffmanch_bits)

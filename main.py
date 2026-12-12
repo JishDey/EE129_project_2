@@ -1,5 +1,8 @@
 import random
+import matplotlib.pyplot as plt
+import numpy as np
 rng = random.Random(742)
+from scipy.fft import rfft, rfftfreq
 bits_list = [rng.getrandbits(1) for _ in range(6)]
 print(bits_list)  # e.g., [1, 0, 1, 1, 0, 0, 1, 0]
 
@@ -183,6 +186,28 @@ def calculate_error_rate(original_bits, decoded_bits):
     errors = sum(1 for o, d in zip(original_bits, decoded_bits) if o != d)
     return errors / len(original_bits)
 
+
+def make_fft(signal):
+    signal = np.array(signal)
+    time = signal[:, 0]
+    voltage = signal[:, 1]
+    length = len(voltage)
+    dt = time[1] - time[0]
+    frequencies = rfftfreq(length, dt)
+    fft_values = rfft(voltage)
+    magnitude = np.abs(fft_values) / length
+    return frequencies, magnitude
+
+def plot_fft(frequencies, magnitude, title):
+    plt.figure()
+    plt.plot(frequencies, magnitude)
+    plt.title(title)
+    plt.xlabel('Frequency (Hz)')
+    plt.ylabel('Magnitude')
+    plt.grid()
+    plt.show()
+    
+    
 #diffmanch_signal = make_diffmanch(bits_list)
 #print(diffmanch_signal)
 
@@ -208,3 +233,11 @@ calculate_error_rate_diffmanch = calculate_error_rate(bits_list, decoded_diffman
 print(f"Error rate for NRZ-L: {calculate_error_rate_nrzl}")
 print(f"Error rate for MLT-3: {calculate_error_rate_mlt3}")
 print(f"Error rate for Differential Manchester: {calculate_error_rate_diffmanch}")
+
+make_fft_nrzl = make_fft(make_nrzl_signal)
+make_fft_mlt3 = make_fft(make_mlt3_signal)
+make_fft_diffmanch = make_fft(make_diffmanch_signal)
+
+plot_fft(make_fft_nrzl[0], make_fft_nrzl[1], "FFT of NRZ-L Signal")
+plot_fft(make_fft_mlt3[0], make_fft_mlt3[1], "FFT of MLT-3 Signal")
+plot_fft(make_fft_diffmanch[0], make_fft_diffmanch[1], "FFT of Differential Manchester Signal")

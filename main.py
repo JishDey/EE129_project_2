@@ -135,7 +135,7 @@ def decode_nrzl(signal):
 
 def decode_mlt3(signal):
     bits = []
-    prev_level = 0
+    prev_level = 1
     levels=[0, 1, 0, -1]
     level_index = 1
     mlt3_error_flag_multiple_level_transitions = False

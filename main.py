@@ -18,7 +18,7 @@ def make_mlt3(bits):
     mlt3_signal = []
     time = 0
     bit_index = 0
-    level_index = 0
+    level_index = 1
     levels = [0, 1, 0, -1]
     level = levels[level_index]
     while(bit_index < len(bits)):
@@ -137,7 +137,7 @@ def decode_mlt3(signal):
     bits = []
     prev_level = 0
     levels=[0, 1, 0, -1]
-    level_index = 0
+    level_index = 1
     mlt3_error_flag_multiple_level_transitions = False
     mlt3_error_flag_non_constant_level = False
     for chunk in range(len(signal)//16):

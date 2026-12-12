@@ -53,6 +53,29 @@ def make_diffmanch(bits):
             bit_index += 1
     return diffmanch_signal
 
+def transitions(signal_stream):
+    stream_index = 0
+    stream_length_bits = len(signal_stream)/16
+    prev_signal = 1
+    num_tranistions = 0
+    longest_no_transition = 0
+    curr_no_trans_run = 0
+    while (stream_index < len(signal_stream)): # For every elt in stream
+        if signal_stream[stream_index][1] != prev_signal: #If the value is different from previous
+            num_tranistions += 1 # Mark tranistion
+            prev_signal = signal_stream[stream_index][1] # New previous
+            if (curr_no_trans_run > longest_no_transition): #If No transition run record is beat update
+                longest_no_transition = curr_no_trans_run
+            curr_no_trans_run = 1 #Reset no tranistion record
+        else:
+            curr_no_trans_run += 1
+        stream_index +=1
+    if (curr_no_trans_run > longest_no_transition): # Final no transition check
+        longest_no_transition = curr_no_trans_run
+    average_trans_per_bit = num_tranistions / stream_length_bits
+    bit_period_longest_nt = longest_no_transition / 16
+    return [num_tranistions, average_trans_per_bit, bit_period_longest_nt]
+
 def dc_mean(bits):
     accumulated_value = 0
     for bit in bits:
@@ -68,6 +91,7 @@ def normalize_average_power(R, bits):
 diffmanch_signal = make_diffmanch(bits_list)
 print(dc_mean(diffmanch_signal))
 print(normalize_average_power(1,diffmanch_signal))
+print(transitions(diffmanch_signal))
    
 def plot_waveform(signal, title):
     import matplotlib.pyplot as plt

@@ -76,17 +76,17 @@ def transitions(signal_stream):
     bit_period_longest_nt = longest_no_transition / 16
     return [num_tranistions, average_trans_per_bit, bit_period_longest_nt]
 
-def dc_mean(bits):
+def dc_mean(signal):
     accumulated_value = 0
-    for bit in bits:
-        accumulated_value += bit[0]
-    return accumulated_value/len(bits)
+    for symbol in signal:
+        accumulated_value += symbol[1]
+    return accumulated_value/len(signal)
 
-def normalize_average_power(R, bits):
+def normalize_average_power(R, signal):
     accumulated_value = 0
-    for bit in bits:
-        accumulated_value += (bit[0] ** 2)/R
-    return accumulated_value / (len(bits) / 16)
+    for symbol in signal:
+        accumulated_value += (symbol[1] ** 2)/R
+    return accumulated_value / (len(signal) / 16)
 
 diffmanch_signal = make_diffmanch(bits_list)
 print(dc_mean(diffmanch_signal))

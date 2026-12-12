@@ -118,6 +118,23 @@ def decode_mlt3(signal):
             prev_level = avg_level
     return bits
     
+def decode_diffmanch(signal):
+    bits = []
+    prev_avg = 1
+    for chunk in range(len(signal)//16):
+        avg_first = 0
+        avg_second = 0
+        for i in range(8):
+            avg_first += signal[chunk * 16 + i][1]
+            avg_second += signal[chunk * 16 + i + 8][1]
+        avg_first /= 8
+        avg_second /= 8
+        if avg_first * prev_avg > 0:
+            bits.append(1)
+        else:
+            bits.append(0)
+        prev_avg = avg_second
+    return bits
 
 make_nrzl_signal = make_nrzl(bits_list)
 decoded_nrzl_bits = decode_nrzl(make_nrzl_signal)

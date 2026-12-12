@@ -136,6 +136,11 @@ def decode_diffmanch(signal):
         prev_avg = avg_second
     return bits
 
+def calculate_error_rate(original_bits, decoded_bits):
+    errors = sum(1 for o, d in zip(original_bits, decoded_bits) if o != d)
+    return errors / len(original_bits)
+
+
 make_nrzl_signal = make_nrzl(bits_list)
 decoded_nrzl_bits = decode_nrzl(make_nrzl_signal)
 print(decoded_nrzl_bits)
@@ -143,3 +148,13 @@ print(decoded_nrzl_bits)
 make_mlt3_signal = make_mlt3(bits_list)
 decoded_mlt3_bits = decode_mlt3(make_mlt3_signal)
 print(decoded_mlt3_bits)
+
+make_diffmanch_signal = make_diffmanch(bits_list)
+decoded_diffmanch_bits = decode_diffmanch(make_diffmanch_signal)
+print(decoded_diffmanch_bits)
+calculate_error_rate_nrzl = calculate_error_rate(bits_list, decoded_nrzl_bits)
+calculate_error_rate_mlt3 = calculate_error_rate(bits_list, decoded_mlt3_bits)  
+calculate_error_rate_diffmanch = calculate_error_rate(bits_list, decoded_diffmanch_bits)
+print(f"Error rate for NRZ-L: {calculate_error_rate_nrzl}")
+print(f"Error rate for MLT-3: {calculate_error_rate_mlt3}")
+print(f"Error rate for Differential Manchester: {calculate_error_rate_diffmanch}")

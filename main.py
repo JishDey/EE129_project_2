@@ -3,8 +3,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 rng = random.Random(742)
 from scipy.fft import rfft, rfftfreq
-bits_list = [rng.getrandbits(1) for _ in range(6)]
-print(bits_list)  # e.g., [1, 0, 1, 1, 0, 0, 1, 0]
 
 def make_nrzl(bits):
     nrzl_signal = []
@@ -91,10 +89,6 @@ def normalize_average_power(R, signal):
         accumulated_value += (symbol[1] ** 2)/R
     return accumulated_value / (len(signal) / 16)
 
-diffmanch_signal = make_diffmanch(bits_list)
-print(dc_mean(diffmanch_signal))
-print(normalize_average_power(1,diffmanch_signal))
-print(transitions(diffmanch_signal))
    
 def plot_waveform(signal, title):
     import matplotlib.pyplot as plt
@@ -212,6 +206,33 @@ def plot_fft(frequencies, magnitude, title):
 #print(diffmanch_signal)
 
 
+
+# Make the bitstreams
+random_bits = [rng.getrandbits(1) for _ in range(3000)]
+ones_only_bits = [1] * 128
+zeroes_only_bits = [1] * 128
+alterate_bits = [1,0] * 64
+alterate_bytes = ([1] * 8 + [0] * 8) * 8
+custom_bits = [1, 0, 0, 0 , 1, 0, 0, 0] * 16
+
+test_streams =[random_bits, ones_only_bits, zeroes_only_bits, alterate_bits, alterate_bytes, custom_bits] 
+
+# Set up encoding methods
+encoding_methods = [
+    ("NRZ-L", make_nrzl, decode_nrzl),
+    ("MLT-3", make_mlt3, decode_mlt3),
+    ("Differential Manchester", make_diffmanch, decode_diffmanch),
+]
+
+for stream in test_streams:
+    for method, encoder, decoder in encoding_methods:
+        signal = encoder(stream)
+
+diffmanch_signal = make_diffmanch(bits_list)
+print(dc_mean(diffmanch_signal))
+print(normalize_average_power(1,diffmanch_signal))
+print(transitions(diffmanch_signal))
+
 make_nrzl_signal = make_nrzl(bits_list)
 decoded_nrzl_bits, nrzl_error_flag = decode_nrzl(make_nrzl_signal)
 print(decoded_nrzl_bits)
@@ -241,3 +262,7 @@ make_fft_diffmanch = make_fft(make_diffmanch_signal)
 plot_fft(make_fft_nrzl[0], make_fft_nrzl[1], "FFT of NRZ-L Signal")
 plot_fft(make_fft_mlt3[0], make_fft_mlt3[1], "FFT of MLT-3 Signal")
 plot_fft(make_fft_diffmanch[0], make_fft_diffmanch[1], "FFT of Differential Manchester Signal")
+plot_waveform(make_nrzl_signal, "NRZ-L Signal")
+plot_waveform(make_mlt3_signal, "MLT-3 Signal")
+plot_waveform(make_diffmanch_signal, "Differential Manchester Signal")
+

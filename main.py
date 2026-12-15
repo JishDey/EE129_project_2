@@ -87,7 +87,7 @@ def normalize_average_power(R, signal):
     accumulated_value = 0
     for symbol in signal:
         accumulated_value += (symbol[1] ** 2)/R
-    return accumulated_value / (len(signal) / 16)
+    return accumulated_value / (len(signal) )
 
    
 def plot_waveform(signal, bits, title):

@@ -246,7 +246,7 @@ for stream_name, bits in test_streams:
         print("Tranisitions: [Total Number, Average per bit, longest run with no transistions]")
         print(transitions(signal))
 
-        print("Errors: [Non-Constant Level] for NRZ-L and Diff Manch, [Mult. Level Transistions, Non-Constant Level] for MLT-3")
+        print("Errors: [Non-Constant Level] for NRZ-L, [Mib-bit Transistion] for Diff Manch, [Mult. Level Transistions, Non-Constant Level] for MLT-3")
         print(flags)
         print("Error Rate:", calculate_error_rate(bits, decoded_bits))
         print("")

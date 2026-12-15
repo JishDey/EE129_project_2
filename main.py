@@ -1,31 +1,32 @@
+""" imports nescessary for functionality """
 import random
 import matplotlib.pyplot as plt
 import numpy as np
 rng = random.Random(742)
 from scipy.fft import rfft, rfftfreq
 
-def make_nrzl(bits):
+def make_nrzl(bits): # function to generate NRZ-L signal from bits
     nrzl_signal = []
     time = 0
     bit_index = 0
-    while(bit_index < len(bits)):
-        nrzl_signal.append([time,1] if bits[bit_index] == 1 else [time,-1])
+    while(bit_index < len(bits)): # loop through each bit and generate the corresponding signal level
+        nrzl_signal.append([time,1] if bits[bit_index] == 1 else [time,-1]) # append the signal level to the list
         time+=1/16
-        if(time % 1 == 0):
+        if(time % 1 == 0): # increment the bit index after every 16 time units (1 bit duration)
             bit_index += 1
-    return nrzl_signal
+    return nrzl_signal # return the generated NRZ-L signal
 
-def make_mlt3(bits):
+def make_mlt3(bits): # function to generate MLT-3 signal from bits
     mlt3_signal = []
     time = 0
     bit_index = 0
     level_index = 1
-    levels = [0, 1, 0, -1]
+    levels = [0, 1, 0, -1] # define the MLT-3 signal levels
     level = levels[level_index]
-    while(bit_index < len(bits)):
+    while(bit_index < len(bits)): # loop through each bit and generate the corresponding signal level
         if(time % 1 == 0):
-            if bits[bit_index] == 1:
-                level_index = (level_index + 1) % len(levels)
+            if bits[bit_index] == 1: # if the bit is 1, change the signal level to the next level in the MLT-3 sequence
+                level_index = (level_index + 1) % len(levels) # wrap around to the beginning of the levels list if we reach the end
                 level = levels[level_index]
         mlt3_signal.append([time,level])
         time+=1/16
@@ -33,16 +34,16 @@ def make_mlt3(bits):
             bit_index += 1
     return mlt3_signal
 
-def make_diffmanch(bits):
+def make_diffmanch(bits): # function to generate Differential Manchester signal from bits
     diffmanch_signal = []
     time = 0
     prev_signal = 1
     signal = 0
     bit_index = 0
     while (bit_index < len(bits)):
-        if (time%(1/2) == 0): #If time is integer or half val change
+        if (time%(1/2) == 0): # if time is integer or half val change
             signal = -prev_signal
-        if (time%(1) == 0): #If time is integer override depending on bit val
+        if (time%(1) == 0): # if time is integer override depending on bit val
             if bits[bit_index] == 1:
                 signal = prev_signal
             else:
@@ -77,16 +78,16 @@ def transitions(signal_stream):
     bit_period_longest_nt = longest_no_transition / 16
     return [num_tranistions, average_trans_per_bit, bit_period_longest_nt]
 
-def dc_mean(signal):
+def dc_mean(signal): # function to calculate the DC mean of a signal
     accumulated_value = 0
     for symbol in signal:
-        accumulated_value += symbol[1]
-    return accumulated_value/len(signal)
+        accumulated_value += symbol[1] # sum the signal levels
+    return accumulated_value/len(signal) # return the average of the signal levels
 
-def normalize_average_power(R, signal):
+def normalize_average_power(R, signal): # function to calculate the normalized average power of a signal
     accumulated_value = 0
     for symbol in signal:
-        accumulated_value += (symbol[1] ** 2)/R
+        accumulated_value += (symbol[1] ** 2)/R # sum the squares of the signal levels divided by R
     return accumulated_value / (len(signal) )
 
    
@@ -112,17 +113,17 @@ def plot_waveform(signal, bits, title):
     plt.savefig(title + ".png", bbox_inches="tight")
     plt.close()
 
-def decode_nrzl(signal):
+def decode_nrzl(signal): # function to decode NRZ-L signal back into bits
     # error flags: not 1 or -1 throughout bit
     bits = []
     avg_level = 0
     nrzl_error_flag_non_constant_level = False
-    for chunk in range(len(signal)//16):
+    for chunk in range(len(signal)//16): # loop through each bit (16 samples per bit)
         avg_level = 0
         for i in range(16):
             avg_level += signal[chunk * 16 + i][1]
-        avg_level /= 16
-        if(avg_level != 1 and avg_level != -1):
+        avg_level /= 16 # average the signal levels for the current bit
+        if(avg_level != 1 and avg_level != -1): # if the average level is not 1 or -1, set the error flag
             nrzl_error_flag_non_constant_level = True
         if(avg_level > 0):
             bits.append(1)
@@ -131,23 +132,23 @@ def decode_nrzl(signal):
     return bits, nrzl_error_flag_non_constant_level
 
 
-def decode_mlt3(signal):
+def decode_mlt3(signal): # function to decode MLT-3 signal back into bits
     bits = []
     prev_level = 1
     levels=[0, 1, 0, -1]
     level_index = 1
     mlt3_error_flag_multiple_level_transitions = False
     mlt3_error_flag_non_constant_level = False
-    for chunk in range(len(signal)//16):
+    for chunk in range(len(signal)//16): # loop through each bit (16 samples per bit)
             avg_level = 0
             for i in range(16):
                 avg_level += signal[chunk * 16 + i][1]
             avg_level /= 16
             for i in range(16):
-                if signal[chunk * 16 + i][1] != avg_level:
+                if signal[chunk * 16 + i][1] != avg_level: # if any sample in the current bit does not match the average level, set the error flag
                     mlt3_error_flag_non_constant_level = True
-            if(avg_level != prev_level):
-                if(avg_level != levels[(level_index + 1) % len(levels)]):
+            if(avg_level != prev_level): # if the average level has changed from the previous bit, it means a transition
+                if(avg_level != levels[(level_index + 1) % len(levels)]): # if the average level is not the next expected level in the MLT-3 sequence, set the error flag
                     mlt3_error_flag_multiple_level_transitions = True
                 bits.append(1)
                 level_index = (level_index + 1) % len(levels)
@@ -156,7 +157,7 @@ def decode_mlt3(signal):
             prev_level = avg_level
     return bits, [mlt3_error_flag_multiple_level_transitions, mlt3_error_flag_non_constant_level]
 
-def decode_diffmanch(signal):
+def decode_diffmanch(signal): # function to decode Differential Manchester signal back into bits
     bits = []
     prev_avg = 1
     diffmanch_error_flag_halfs_same_polarities = False
@@ -168,7 +169,7 @@ def decode_diffmanch(signal):
             avg_second += signal[chunk * 16 + i + 8][1]
         avg_first /= 8
         avg_second /= 8
-        if avg_first * avg_second >= 0:
+        if avg_first * avg_second >= 0: # if both halves have the same polarity, set the error flag
             diffmanch_error_flag_halfs_same_polarities = True
         if avg_first * prev_avg > 0:
             bits.append(1)
@@ -177,19 +178,19 @@ def decode_diffmanch(signal):
         prev_avg = avg_second
     return bits, diffmanch_error_flag_halfs_same_polarities
 
-def calculate_error_rate(original_bits, decoded_bits):
-    errors = sum(1 for o, d in zip(original_bits, decoded_bits) if o != d)
+def calculate_error_rate(original_bits, decoded_bits): # function to calculate the error rate between the original bits and the decoded bits
+    errors = sum(1 for o, d in zip(original_bits, decoded_bits) if o != d) # count the number of errors by comparing the original bits and the decoded bits
     return errors / len(original_bits)
 
 
-def make_fft(signal):
+def make_fft(signal): # function to compute the FFT of a signal
     signal = np.array(signal)
-    time = signal[:, 0]
-    voltage = signal[:, 1]
+    time = signal[:, 0] # extract the time values from the signal
+    voltage = signal[:, 1] # extract the voltage values from the signal
     length = len(voltage)
     dt = time[1] - time[0]
-    frequencies = rfftfreq(length, dt)
-    fft_values = rfft(voltage)
+    frequencies = rfftfreq(length, dt) # compute the frequency bins for the FFT
+    fft_values = rfft(voltage) # compute the FFT of the voltage values
     magnitude = np.abs(fft_values) / length
     return frequencies, magnitude
 

@@ -234,6 +234,7 @@ encoding_methods = [
     ("Differential Manchester", make_diffmanch, decode_diffmanch),
 ]
 
+#Loop over every combination of bit stream and encoding scheme to get 18 Analyses
 for stream_name, bits in test_streams:
     for method, encoder, decoder in encoding_methods:
         label = f"{method} on {stream_name}"

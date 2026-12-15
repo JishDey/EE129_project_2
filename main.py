@@ -9,7 +9,7 @@ def make_nrzl(bits):
     time = 0
     bit_index = 0
     while(bit_index < len(bits)):
-        nrzl_signal.append([time,1] if bits_list[bit_index] == 1 else [time,-1])
+        nrzl_signal.append([time,1] if bits[bit_index] == 1 else [time,-1])
         time+=1/16
         if(time % 1 == 0):
             bit_index += 1
@@ -43,7 +43,7 @@ def make_diffmanch(bits):
         if (time%(1/2) == 0): #If time is integer or half val change
             signal = -prev_signal
         if (time%(1) == 0): #If time is integer override depending on bit val
-            if bits_list[bit_index] == 1:
+            if bits[bit_index] == 1:
                 signal = prev_signal
             else:
                 signal = -prev_signal
@@ -90,7 +90,7 @@ def normalize_average_power(R, signal):
     return accumulated_value / (len(signal) / 16)
 
    
-def plot_waveform(signal, title):
+def plot_waveform(signal, bits, title):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MultipleLocator
     times = [point[0] for point in signal]
@@ -102,14 +102,15 @@ def plot_waveform(signal, title):
     ax.set_title(title)
     ax.set_xlabel('Time')
     ax.set_ylabel('Signal Level')
-    ax.set_xlim(0, len(bits_list))
+    ax.set_xlim(0, len(bits))
     ax2 = ax.twiny()
     ax2.set_xlim(ax.get_xlim())
-    ax2.set_xticks([i + 0.5 for i in range(len(bits_list))])
-    ax2.set_xticklabels(bits_list)
+    ax2.set_xticks([i + 0.5 for i in range(len(bits))])
+    ax2.set_xticklabels(bits)
     ax2.set_xlabel("Bit Sequence")
     ax.grid(axis='x')
-    plt.show()
+    plt.savefig(title + ".png", bbox_inches="tight")
+    plt.close()
 
 def decode_nrzl(signal):
     # error flags: not 1 or -1 throughout bit
@@ -199,7 +200,8 @@ def plot_fft(frequencies, magnitude, title):
     plt.xlabel('Frequency (Hz)')
     plt.ylabel('Magnitude')
     plt.grid()
-    plt.show()
+    plt.savefig(title + ".png")
+    plt.close()
     
     
 #diffmanch_signal = make_diffmanch(bits_list)
@@ -210,12 +212,19 @@ def plot_fft(frequencies, magnitude, title):
 # Make the bitstreams
 random_bits = [rng.getrandbits(1) for _ in range(3000)]
 ones_only_bits = [1] * 128
-zeroes_only_bits = [1] * 128
+zeroes_only_bits = [0] * 128
 alterate_bits = [1,0] * 64
 alterate_bytes = ([1] * 8 + [0] * 8) * 8
 custom_bits = [1, 0, 0, 0 , 1, 0, 0, 0] * 16
 
-test_streams =[random_bits, ones_only_bits, zeroes_only_bits, alterate_bits, alterate_bytes, custom_bits] 
+test_streams = [
+    ("Random", random_bits),
+    ("All ones", ones_only_bits),
+    ("All zeros", zeroes_only_bits),
+    ("Alternating bits", alterate_bits),
+    ("Alternating bytes", alterate_bytes),
+    ("Custom", custom_bits),
+]
 
 # Set up encoding methods
 encoding_methods = [
@@ -224,45 +233,25 @@ encoding_methods = [
     ("Differential Manchester", make_diffmanch, decode_diffmanch),
 ]
 
-for stream in test_streams:
+for stream_name, bits in test_streams:
     for method, encoder, decoder in encoding_methods:
-        signal = encoder(stream)
+        label = f"{method} on {stream_name}"
+        signal = encoder(bits)
+        decoded_bits, flags = decoder(signal)
 
-diffmanch_signal = make_diffmanch(bits_list)
-print(dc_mean(diffmanch_signal))
-print(normalize_average_power(1,diffmanch_signal))
-print(transitions(diffmanch_signal))
+        print(label)
+        print("DC Mean:", dc_mean(signal))
+        print("Avg Power:", normalize_average_power(1, signal))
+        print("Tranisitions: [Total Number, Average per bit, longest run with no transistions]")
+        print(transitions(signal))
 
-make_nrzl_signal = make_nrzl(bits_list)
-decoded_nrzl_bits, nrzl_error_flag = decode_nrzl(make_nrzl_signal)
-print(decoded_nrzl_bits)
-print(f"NRZ-L error flag: {nrzl_error_flag}")
-print("")
-make_mlt3_signal = make_mlt3(bits_list)
-decoded_mlt3_bits, mlt3_error_flags = decode_mlt3(make_mlt3_signal)
-print(decoded_mlt3_bits)
-print(f"MLT-3 error flags: {mlt3_error_flags[0]}, {mlt3_error_flags[1]}")
-print("")
-make_diffmanch_signal = make_diffmanch(bits_list)
-decoded_diffmanch_bits, diffmanch_error_flag = decode_diffmanch(make_diffmanch_signal)
-print(decoded_diffmanch_bits)
-print(f"Differential Manchester error flag: {diffmanch_error_flag}")
-print("")
-calculate_error_rate_nrzl = calculate_error_rate(bits_list, decoded_nrzl_bits)
-calculate_error_rate_mlt3 = calculate_error_rate(bits_list, decoded_mlt3_bits)  
-calculate_error_rate_diffmanch = calculate_error_rate(bits_list, decoded_diffmanch_bits)
-print(f"Error rate for NRZ-L: {calculate_error_rate_nrzl}")
-print(f"Error rate for MLT-3: {calculate_error_rate_mlt3}")
-print(f"Error rate for Differential Manchester: {calculate_error_rate_diffmanch}")
+        print("Errors: [Non-Constant Level] for NRZ-L and Diff Manch, [Mult. Level Transistions, Non-Constant Level] for MLT-3")
+        print(flags)
+        print("Error Rate:", calculate_error_rate(bits, decoded_bits))
+        print("")
 
-make_fft_nrzl = make_fft(make_nrzl_signal)
-make_fft_mlt3 = make_fft(make_mlt3_signal)
-make_fft_diffmanch = make_fft(make_diffmanch_signal)
-
-plot_fft(make_fft_nrzl[0], make_fft_nrzl[1], "FFT of NRZ-L Signal")
-plot_fft(make_fft_mlt3[0], make_fft_mlt3[1], "FFT of MLT-3 Signal")
-plot_fft(make_fft_diffmanch[0], make_fft_diffmanch[1], "FFT of Differential Manchester Signal")
-plot_waveform(make_nrzl_signal, "NRZ-L Signal")
-plot_waveform(make_mlt3_signal, "MLT-3 Signal")
-plot_waveform(make_diffmanch_signal, "Differential Manchester Signal")
+        freqs, magnitude = make_fft(signal)
+        plot_fft(freqs, magnitude, "FFT of " + label)
+        # Plot just first 16 bits (256 samples) of signal for readability
+        plot_waveform(signal[:16 * 16], bits[:16], "First 16 Sent Bits of " + label)
 
